@@ -1,15 +1,27 @@
-import {styled, useStyletron} from 'baseui';
-import {ParagraphSmall} from 'baseui/typography';
-import {NAV_HEIGHT, type Document} from '../pages';
-import {useEffect, useRef} from 'react';
+import { styled, useStyletron } from 'baseui';
+import { ParagraphSmall } from 'baseui/typography';
+import { useEffect, useRef } from 'react';
 
-const Container = styled('div', ({$theme}) => ({
+export const NAV_HEIGHT = 53;
+
+interface Document {
+  id: string;
+  name: string;
+  text: string;
+}
+
+const Container = styled('div', ({ $theme }) => ({
   background: $theme.colors.backgroundPrimary,
-  padding: '0 16px',
+  padding: '8px',
   overflow: 'auto',
+  maxHeight: 'calc(100vh - 120px)',
+  '@media screen and (min-width: 768px)': {
+    padding: '0 16px',
+    maxHeight: 'calc(100vh - 60px)',
+  }
 }));
 
-const Highlight = styled('span', ({$theme}) => ({
+const Highlight = styled('span', ({ $theme }) => ({
   backgroundColor: $theme.colors.backgroundWarning,
   padding: '1px',
 }));

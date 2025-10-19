@@ -1,114 +1,68 @@
-import {useState, useCallback} from 'react';
+import { useEffect, useState } from 'react';
 import Head from 'next/head';
-import {styled} from 'baseui';
-import {Header} from '../components/header';
-import {DocumentView} from '../components/document-view';
-import {DocumentUploadModal} from '../components/document-upload-modal';
-import {ChatView} from '../components/chat-view';
-import {AboutModal} from '../components/about-modal';
+import { useRouter } from 'next/router';
+import LoginForm from '../components/auth/LoginForm';
+import { styled } from 'baseui';
 
-const Page = styled('div', ({$theme}) => ({
-  position: 'absolute',
-  background: $theme.colors.backgroundPrimary,
-  height: '100%',
+const ResponsiveWrapper = styled('div', {
   width: '100%',
-  display: 'flex',
-  flexDirection: 'column',
-}));
+  maxWidth: '100vw',
+  margin: '0 auto',
+  padding: '16px',
+  boxSizing: 'border-box',
+  '@media screen and (min-width: 768px)': {
+    maxWidth: '768px',
+    padding: '24px',
+  },
+  '@media screen and (min-width: 1024px)': {
+    maxWidth: '1024px',
+    padding: '32px',
+  },
+});
 
-export const NAV_HEIGHT = 53;
-const Container = styled('div', ({$theme}) => ({
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  background: $theme.colors.borderOpaque,
-  gap: '1px',
-  height: `calc(100% - ${NAV_HEIGHT}px)`,
-}));
+export default function Home() {
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
 
-export type Message = {
-  role: 'user' | 'assistant';
-  content: string | null;
-  isLoading?: boolean;
-};
+  useEffect(() => {
+    // Check if user is already logged in
+    const checkAuth = async () => {
+      try {
+        // In a real app, you would verify the session here
+        // For demo, we'll just check localStorage
+        const user = localStorage.getItem('user');
+        if (user) {
+          const userData = JSON.parse(user);
+          if (userData.role === 'admin') {
+            router.push('/admin');
+          } else {
+            router.push('/dashboard');
+          }
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-export type Document = {
-  text: string;
-  name: string;
-} | null;
+    checkAuth();
+  }, [router]);
 
-const Index = () => {
-  const [uploadModalIsOpen, setUploadModalIsOpen] = useState(false);
-  const [aboutModalIsOpen, setAboutModalIsOpen] = useState(false);
-  const [activeDocument, setActiveDocument] = useState<Document>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
-  const [highlightedText, setHighlightedText] = useState<string | null>(null);
-
-  const sendQuery = useCallback(async () => {
-    if (!activeDocument) {
-      return;
-    }
-    setHighlightedText(null);
-    setInput('');
-    setMessages((prev) => [
-      ...prev,
-      {role: 'user', content: input},
-      {
-        role: 'assistant',
-        content: null,
-        isLoading: true,
-      },
-    ]);
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      body: JSON.stringify({
-        question: input,
-        documentName: activeDocument.name,
-      }),
-    });
-
-    const json = await response.json();
-
-    setMessages((prev) => [
-      ...prev.slice(0, prev.length - 1),
-      {role: 'assistant', content: json.result},
-    ]);
-    if (json.sources.length > 0) {
-      setHighlightedText(json.sources[0].pageContent);
-    }
-  }, [input, activeDocument]);
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
   return (
-    <Page>
+    <>
       <Head>
-        <title>Document AI</title>
+        <title>IT Knowledge Dashboard - Login</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="description" content="Login to access the IT Knowledge Dashboard" />
       </Head>
-      <AboutModal isOpen={aboutModalIsOpen} setIsOpen={setAboutModalIsOpen} />
-      <DocumentUploadModal
-        isOpen={uploadModalIsOpen}
-        setIsOpen={setUploadModalIsOpen}
-        setActiveDocument={setActiveDocument}
-      />
-      <Header
-        activeDocument={activeDocument}
-        setUploadModalIsOpen={setUploadModalIsOpen}
-        setAboutModalIsOpen={setAboutModalIsOpen}
-      />
-      <Container>
-        <DocumentView
-          activeDocument={activeDocument}
-          highlightedText={highlightedText}
-        />
-        <ChatView
-          messages={messages}
-          input={input}
-          setInput={setInput}
-          sendQuery={sendQuery}
-          activeDocument={activeDocument}
-        />
-      </Container>
-    </Page>
+      <ResponsiveWrapper>
+        <LoginForm />
+      </ResponsiveWrapper>
+    </>
   );
-};
-
-export default Index;
+}

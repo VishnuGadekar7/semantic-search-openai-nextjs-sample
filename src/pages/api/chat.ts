@@ -1,28 +1,52 @@
 import type {NextApiRequest, NextApiResponse} from 'next';
 import {Pinecone} from '@pinecone-database/pinecone';
-import {queryPinecone, queryLLM, LLMResponse} from '../../ai-util';
+import {queryPinecone} from '../../ai-util';
+
+interface LLMResponse {
+  result: string;
+  sources: Array<{
+    pageContent: string;
+    score: number;
+  }>;
+}
 
 async function handler(req: NextApiRequest, res: NextApiResponse<LLMResponse>) {
-  const {documentName, question} = JSON.parse(req.body);
+  try {
+    const {documentName, question} = JSON.parse(req.body);
 
-  const client = new Pinecone();
-  const index = client.Index(process.env.PINECONE_INDEX_NAME || '');
+    if (!documentName || !question) {
+      return res.status(400).json({
+        result: 'Document name and question are required',
+        sources: []
+      } as LLMResponse);
+    }
 
-  const queryResponse = await queryPinecone(index, question, documentName);
+    const client = new Pinecone({
+      apiKey: process.env.PINECONE_API_KEY || '',
+      environment: process.env.PINECONE_ENVIRONMENT || 'us-west1-gcp',
+    });
+    const index = client.Index(process.env.PINECONE_INDEX_NAME || '');
 
-  if (queryResponse.matches.length > 0) {
-    const result = await queryLLM(queryResponse, question);
-    if (result.result.trim() === `I don't know.`) {
+    const queryResponse = await queryPinecone(index, question, documentName);
+
+    if (queryResponse.documents && queryResponse.documents.length > 0) {
       res.json({
-        ...result,
-        sources: [],
+        result: queryResponse.answer,
+        sources: queryResponse.documents.map((doc: any) => ({
+          pageContent: doc.pageContent,
+          score: 0.9, // Default score since we don't have it from the new response
+        })),
       });
     } else {
-      res.json(result);
+      res.json({
+        result: "Sorry, I don't know the answer to that question.",
+        sources: [],
+      });
     }
-  } else {
-    res.json({
-      result: "Sorry, I don't know the answer to that question.",
+  } catch (error) {
+    console.error('Chat API error:', error);
+    res.status(500).json({
+      result: 'An error occurred while processing your request.',
       sources: [],
     });
   }

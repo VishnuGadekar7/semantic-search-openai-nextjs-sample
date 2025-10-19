@@ -1,33 +1,58 @@
-import {styled, useStyletron} from 'baseui';
-import {ParagraphSmall} from 'baseui/typography';
-import {Input} from 'baseui/input';
-import {Button} from 'baseui/button';
-import {Skeleton} from 'baseui/skeleton';
-import {ReactNode, useEffect, useRef} from 'react';
-import {Document, Message} from '../pages';
+import { styled, useStyletron } from 'baseui';
+import { ParagraphSmall } from 'baseui/typography';
+import { Input } from 'baseui/input';
+import { Button } from 'baseui/button';
+import { Skeleton } from 'baseui/skeleton';
+import { ReactNode, useEffect, useRef } from 'react';
 
-const Container = styled('div', ({$theme}) => ({
+interface Document {
+  id: string;
+  name: string;
+  text: string;
+}
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+  isLoading?: boolean;
+}
+
+const Container = styled('div', ({ $theme }) => ({
   background: $theme.colors.backgroundPrimary,
   overflow: 'auto',
   display: 'flex',
   flexDirection: 'column',
+  height: '100%',
+  maxHeight: 'calc(100vh - 120px)',
+  '@media screen and (min-width: 768px)': {
+    maxHeight: 'calc(100vh - 60px)',
+  }
 }));
 
 const MessagesContainer = styled('div', {
   flex: 1,
   display: 'flex',
   flexDirection: 'column',
-  gap: '12px',
+  gap: '8px',
   overflowY: 'auto',
-  padding: '16px',
+  padding: '8px',
+  '@media screen and (min-width: 768px)': {
+    gap: '12px',
+    padding: '16px',
+  }
 });
 
-const InputContainer = styled('div', ({$theme}) => ({
+const InputContainer = styled('div', ({ $theme }) => ({
   display: 'flex',
-  gap: '16px',
+  gap: '8px',
   borderTop: `1px solid ${$theme.colors.borderOpaque}`,
-  paddingTop: '16px',
-  padding: '16px',
+  padding: '8px',
+  flexDirection: 'column',
+  '@media screen and (min-width: 768px)': {
+    flexDirection: 'row',
+    gap: '16px',
+    padding: '16px',
+  }
 }));
 
 const Message = ({
@@ -90,7 +115,7 @@ export const ChatView = ({
   return (
     <Container>
       <MessagesContainer ref={ref}>
-        {messages.map(({role, content, isLoading}, index) => {
+        {messages.map(({ role, content, isLoading }, index) => {
           return (
             <Message
               key={`message-${role}-${index}`}
